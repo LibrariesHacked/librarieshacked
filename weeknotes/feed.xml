@@ -1,0 +1,31 @@
+---
+layout: null
+---
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xml:lang="{{ site.lang | default: 'en-GB' }}">
+  <title>{{ site.title | xml_escape }} — Weeknotes</title>
+  <subtitle>Short, informal notes from Libraries Hacked.</subtitle>
+  <link href="{{ '/weeknotes/feed.xml' | absolute_url }}" rel="self" type="application/atom+xml" />
+  <link href="{{ '/weeknotes/' | absolute_url }}" rel="alternate" type="text/html" />
+  <id>{{ '/weeknotes/' | absolute_url }}</id>
+  {% assign notes = site.weeknotes | sort: "date" | reverse %}
+  {% if notes.first %}
+  <updated>{{ notes.first.date | date_to_xmlschema }}</updated>
+  {% else %}
+  <updated>{{ site.time | date_to_xmlschema }}</updated>
+  {% endif %}
+  <author>
+    <name>{{ site.author.name | default: site.title | xml_escape }}</name>
+    {% if site.email %}<email>{{ site.email | xml_escape }}</email>{% endif %}
+  </author>
+  {% for note in notes limit: 30 %}
+  <entry>
+    <title>{{ note.title | xml_escape }}</title>
+    <link href="{{ note.url | absolute_url }}" rel="alternate" type="text/html" />
+    <id>{{ note.url | absolute_url }}</id>
+    <published>{{ note.date | date_to_xmlschema }}</published>
+    <updated>{{ note.date | date_to_xmlschema }}</updated>
+    <content type="html">{{ note.content | xml_escape }}</content>
+  </entry>
+  {% endfor %}
+</feed>

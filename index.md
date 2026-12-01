@@ -6,6 +6,8 @@ Libraries Hacked promotes open data, develops digital tools and prototypes, and 
 
 {% include announcement.html %}
 
+{% include the-100.html %}
+
 ## Featured projects
 
 {% include featured-cards.html %}
