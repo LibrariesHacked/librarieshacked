@@ -1,0 +1,13 @@
+{% assign notes = site.weeknotes | sort: "date" | reverse %}
+{% if notes.size > 0 %}
+<ul class="weeknotes-list">
+  {% for note in notes %}
+    <li class="weeknotes-list-item">
+      <time class="weeknote-list-date" datetime="{{ note.date | date_to_xmlschema }}">{{ note.date | date: "%-d %B %Y" }}</time>
+      <a class="weeknote-list-title" href="{{ note.url | relative_url }}">{{ note.title }}</a>
+    </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p>No Weeknotes published yet.</p>
+{% endif %}

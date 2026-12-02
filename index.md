@@ -12,7 +12,7 @@ Libraries Hacked promotes open data, develops digital tools and prototypes, and 
 
 {% include featured-cards.html %}
 
-<p class="featured-projects-link"><a href="{{ '/projects/' | relative_url }}">View all projects and timeline &rarr;</a></p>
+[View all projects and timeline →](/projects/)
 
 > &ldquo;Open data is data that anyone can access, use and share&rdquo;  
 > **Open Data Institute**: [What is open data and why should we care?](https://theodi.org/article/what-is-open-data-and-why-should-we-care/)

@@ -98,6 +98,17 @@ header, nav, footer,
   text-shadow: none !important;
 }
 
+// Unified accessible keyboard focus ring
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid $accentColour !important;
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
 // Global removal of default browser and theme borders
 hr {
   border: none !important;
@@ -356,6 +367,22 @@ header nav a {
         color: $hoverColour;
         text-decoration: underline;
       }
+    }
+  }
+}
+
+.featured-projects-link {
+  margin: -0.5rem 0 1.5rem 0;
+  font-size: 0.94rem;
+
+  a {
+    font-weight: 600;
+    color: $accentColour;
+    text-decoration: none;
+
+    &:hover {
+      color: $hoverColour;
+      text-decoration: underline;
     }
   }
 }
@@ -734,16 +761,16 @@ footer {
     input[type="email"] {
       flex: 1 1 220px;
       min-width: 0;
-      padding: 0.55rem 0.75rem;
+      padding: 0.6rem 0.85rem;
       font-size: 0.95rem;
       color: $headingColour;
       background-color: #ffffff;
       border: none !important;
       border-radius: $radiusSmall;
-      outline: 2px solid #e2e8f0;
+      outline: none;
 
-      &:focus {
-        outline: 2px solid $accentColour;
+      &::placeholder {
+        color: $captionColour;
       }
     }
 
@@ -783,8 +810,10 @@ footer {
   max-width: 660px;
 
   .weeknote-kicker {
+    margin-top: 0;
     margin-bottom: 0.25rem;
-    font-size: 0.9rem;
+    font-size: 0.88rem !important;
+    line-height: 1.4 !important;
     font-weight: 600;
 
     a {
@@ -827,8 +856,14 @@ footer {
     display: flex;
     flex-direction: column;
     gap: 0.15rem;
-    padding: 0.65rem 0;
-    margin: 0 !important;
+    padding: 0.7rem 0.9rem;
+    margin: 0 -0.9rem !important;
+    border-radius: $radiusSmall;
+    transition: background-color $transitionSpeed;
+
+    &:hover {
+      background-color: $surfaceColour;
+    }
 
     .weeknote-list-date {
       font-size: 0.85rem;

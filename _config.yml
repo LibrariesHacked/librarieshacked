@@ -66,7 +66,7 @@ social:
     - https://github.com/librarieshacked
 
 # Site favicons & manifest icons (Alembic)
-theme_color: "#0284c7"
+theme_color: "#0369a1"
 favicons:
   16: "/assets/favicons/favicon-16x16.png"
   32: "/assets/favicons/favicon-32x32.png"
