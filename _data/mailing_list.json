@@ -1,9 +1,9 @@
 {
-  "active_subscribers": 0,
+  "active_subscribers": 1,
   "capacity": 100,
   "subscriptions_open": true,
   "over_capacity": false,
   "stale": false,
-  "status": "initialised",
-  "updated_at": "2026-12-01T00:00:00Z"
+  "status": "ok",
+  "updated_at": "2026-12-02T21:40:25Z"
 }
