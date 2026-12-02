@@ -24,8 +24,13 @@ POST_FILENAME_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})-(.+)\.md$")
 
 
 def format_uk_date(date_str: str) -> str:
-    dt = datetime.strptime(date_str[:10], "%Y-%m-%d")
-    return f"{dt.day} {dt.strftime('%B %Y')}"
+    if not date_str:
+        return ""
+    try:
+        dt = datetime.strptime(date_str[:10], "%Y-%m-%d")
+        return f"{dt.day} {dt.strftime('%B %Y')}"
+    except (ValueError, TypeError):
+        return date_str
 
 
 def load_ledger(ledger_path: Path) -> dict:
@@ -56,9 +61,11 @@ def already_sent(ledger: dict, key: str, canonical_url: str, content_hash: str) 
 
 def build_weeknote_email(title: str, date_str: str, body: str, canonical_url: str) -> tuple[str, str]:
     subject = f"Weeknotes: {title}"
+    date_display = format_uk_date(date_str)
+    date_line = f"*{date_display}*\n\n" if date_display else ""
     email_body = (
         f"# {title}\n\n"
-        f"*{format_uk_date(date_str)}*\n\n"
+        f"{date_line}"
         f"{body.strip()}\n\n"
         "---\n\n"
         f"Read online: {canonical_url}\n\n"
@@ -68,8 +75,9 @@ def build_weeknote_email(title: str, date_str: str, body: str, canonical_url: st
 
 
 def build_news_email(title: str, date_str: str, body: str, canonical_url: str) -> tuple[str, str]:
-    # Strip Jekyll Liquid includes (e.g. {% include figure.html ... %}) from email body
-    clean_body = re.sub(r"\{%.*?%\}", "", body, flags=re.DOTALL).strip()
+    # Strip Jekyll Liquid includes and variables from email body
+    clean_body = re.sub(r"\{%.*?%\}", "", body, flags=re.DOTALL)
+    clean_body = re.sub(r"\{\{.*?\}\}", "", clean_body).strip()
     if "<!-- more -->" in clean_body:
         excerpt, rest = clean_body.split("<!-- more -->", 1)
         summary = excerpt.strip()
@@ -78,10 +86,12 @@ def build_news_email(title: str, date_str: str, body: str, canonical_url: str) -
     else:
         summary = clean_body
 
+    date_display = format_uk_date(date_str)
+    date_line = f"*{date_display}*\n\n" if date_display else ""
     subject = title
     email_body = (
         f"# {title}\n\n"
-        f"*{format_uk_date(date_str)}*\n\n"
+        f"{date_line}"
         f"{summary}\n\n"
         "---\n\n"
         f"Read the full post: {canonical_url}\n\n"
@@ -100,9 +110,16 @@ def collect_eligible_items(weeknotes_dir: Path, posts_dir: Path) -> list[dict]:
                 continue
             wid = meta.get("weeknote_id") or path.stem
             title = meta.get("title") or path.stem
-            date_str = meta.get("date", "")[:10]
+            date_match = re.search(r"\d{4}-\d{2}-\d{2}", path.stem)
+            date_str = meta.get("date", "")[:10] or (date_match.group(0) if date_match else "")
             slug = path.stem
-            canonical_url = f"{SITE_URL}/weeknotes/{slug}/"
+            if meta.get("permalink"):
+                p = meta["permalink"]
+                canonical_url = p if p.startswith("http") else f"{SITE_URL}{p}"
+                if not canonical_url.endswith("/"):
+                    canonical_url += "/"
+            else:
+                canonical_url = f"{SITE_URL}/weeknotes/{slug}/"
             content_hash = meta.get("content_sha256") or hashlib.sha256(
                 f"{title}\n{body.strip()}".encode("utf-8")
             ).hexdigest()
@@ -130,7 +147,16 @@ def collect_eligible_items(weeknotes_dir: Path, posts_dir: Path) -> list[dict]:
             date_str, slug = m.group(1), m.group(2)
             year, month, day = date_str.split("-")
             title = meta.get("title") or slug
-            canonical_url = f"{SITE_URL}/{year}/{month}/{day}/{slug}/"
+            if meta.get("permalink"):
+                p = meta["permalink"]
+                canonical_url = p if p.startswith("http") else f"{SITE_URL}{p}"
+                if not canonical_url.endswith("/"):
+                    canonical_url += "/"
+            else:
+                cats = meta.get("categories") or meta.get("category") or ""
+                cat_list = [c.strip().lower() for c in cats.split(",") if c.strip()]
+                cat_path = f"/{'/'.join(cat_list)}" if cat_list else ""
+                canonical_url = f"{SITE_URL}{cat_path}/{year}/{month}/{day}/{slug}/"
             content_id = f"post-{date_str}-{slug}"
             content_hash = hashlib.sha256(
                 f"{title}\n{body.strip()}".encode("utf-8")

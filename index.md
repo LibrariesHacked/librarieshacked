@@ -12,13 +12,7 @@ Libraries Hacked promotes open data, develops digital tools and prototypes, and 
 
 {% include featured-cards.html %}
 
-## Project timeline
-
-A chronological timeline of core projects and tools created by Libraries Hacked. All projects are open source and free to adapt.
-
-{% include projects-table.html type="core" %}
-
-For exploratory prototypes, small hacks, and sector research, explore the [complete projects archive](/projects/).
+<p class="featured-projects-link"><a href="{{ '/projects/' | relative_url }}">View all projects and timeline &rarr;</a></p>
 
 > &ldquo;Open data is data that anyone can access, use and share&rdquo;  
 > **Open Data Institute**: [What is open data and why should we care?](https://theodi.org/article/what-is-open-data-and-why-should-we-care/)

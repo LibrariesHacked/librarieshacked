@@ -1,13 +1,13 @@
 ---
-title: Projects & Timeline
+title: Projects
 permalink: /projects/
 ---
 
-Libraries Hacked creates open-source prototypes, publishes open data schemas, and showcases innovative uses of UK public library data. Below is a chronological archive of all core projects, prototypes, and sector collaborations developed since 2014.
+Libraries Hacked creates open-source prototypes and showcases innovative uses of UK public library data. Below is an archive of all projects, prototypes, and sector collaborations since 2014.
 
 All projects are open source and freely available to use, adapt, or build upon.
 
-## Core Projects
+## Core projects
 
 A timeline of key platforms, services, and digital tools developed by Libraries Hacked.
 
@@ -19,7 +19,7 @@ Lightweight experiments, visualisations, and exploratory prototypes using librar
 
 {% include projects-table.html type="hack" %}
 
-## Collaborations & Research
+## Collaborations and research
 
 External publications, sector research, and community initiatives co-created with library services, government departments, and partners.
 

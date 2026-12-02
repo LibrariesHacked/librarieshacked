@@ -12,7 +12,7 @@ import subprocess
 import sys
 
 
-DATE_PREFIX_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})(?:[\s_-]+(.*))?$")
+DATE_PREFIX_RE = re.compile(r"^(\d{4})[-.](\d{2})[-.](\d{2})(?:[.\s_-]+(.*))?$")
 HEADING_RE = re.compile(r"^\s*#\s+(.+?)\s*$")
 
 # Unsafe HTML / XSS / tracking patterns
@@ -46,18 +46,32 @@ def parse_front_matter(text: str) -> tuple[dict[str, str], str]:
     raw_fm = normalized[4:end_idx]
     body = normalized[end_idx + 5 :] if normalized[end_idx : end_idx + 5] == "\n---\n" else ""
     meta: dict[str, str] = {}
+    current_key: str | None = None
     for line in raw_fm.splitlines():
         stripped = line.strip()
-        if not stripped or stripped.startswith("#") or ":" not in stripped:
+        if not stripped or stripped.startswith("#"):
             continue
-        key, val = stripped.split(":", 1)
-        key = key.strip()
-        val = val.strip()
-        if (val.startswith('"') and val.endswith('"')) or (
-            val.startswith("'") and val.endswith("'")
-        ):
-            val = val[1:-1]
-        meta[key] = val
+        if stripped.startswith("- ") and current_key:
+            item = stripped[2:].strip()
+            if (item.startswith('"') and item.endswith('"')) or (
+                item.startswith("'") and item.endswith("'")
+            ):
+                item = item[1:-1]
+            existing = meta.get(current_key, "")
+            meta[current_key] = f"{existing},{item}".strip(",")
+            continue
+        if ":" in stripped:
+            key, val = stripped.split(":", 1)
+            key = key.strip()
+            val = val.strip()
+            if (val.startswith('"') and val.endswith('"')) or (
+                val.startswith("'") and val.endswith("'")
+            ):
+                val = val[1:-1]
+            meta[key] = val
+            current_key = key
+        else:
+            current_key = None
     return meta, body
 
 
@@ -138,12 +152,14 @@ def derive_metadata(
     m = DATE_PREFIX_RE.match(stem)
 
     if m:
-        date_str = m.group(1)
-        remainder = (m.group(2) or "").strip()
+        date_str = f"{m.group(1)}-{m.group(2)}-{m.group(3)}"
+        remainder = (m.group(4) or "").strip()
+        if remainder and "." in remainder and " " not in remainder:
+            remainder = remainder.replace(".", " ")
     else:
         fm_date = source_meta.get("date", "").strip()
-        if re.fullmatch(r"\d{4}-\d{2}-\d{2}", fm_date):
-            date_str = fm_date
+        if re.fullmatch(r"\d{4}[-.]\d{2}[-.]\d{2}", fm_date):
+            date_str = fm_date.replace(".", "-")
         elif git_date and re.fullmatch(r"\d{4}-\d{2}-\d{2}", git_date):
             date_str = git_date
         else:

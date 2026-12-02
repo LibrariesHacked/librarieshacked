@@ -1,6 +1,33 @@
+# Jekyll & Sass
 _site/
 .sass-cache/
 .jekyll-cache/
 .jekyll-metadata
+
+# Ruby & Bundler
+.bundle/
+vendor/bundle/
+
+# Python caches and virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+htmlcov/
+.venv/
+venv/
+ENV/
+env/
+
+# Operating system artifacts
 .DS_Store
+._*
+Thumbs.db
+
+# Backups & temporary files
+*.bak
 *.html.bak
+*.swp
+*~
+

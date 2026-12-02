@@ -1,5 +1,5 @@
 ---
-title: Accessibility Statement
+title: Accessibility statement
 permalink: /accessibility/
 ---
 
@@ -11,7 +11,7 @@ We want as many people as possible to be able to use this website. For example, 
 - navigate most of the website using speech recognition software
 - listen to most of the website using a screen reader (including the most recent versions of JAWS, NVDA and VoiceOver)
 
-We've also made the website text as simple as possible to understand.
+We've also tried to make the website text as simple as possible to understand.
 
 [AbilityNet](https://mcmw.abilitynet.org.uk/) has advice on making your device easier to use if you have a disability.
 

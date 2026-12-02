@@ -2,12 +2,16 @@
 {% assign active = ml.active_subscribers | default: 0 %}
 {% assign capacity = ml.capacity | default: 100 %}
 {% assign is_open = ml.subscriptions_open %}
+{% assign conf_100 = site.the_100 %}
+{% assign title_100 = conf_100.title | default: "The 100" %}
+{% assign desc_default = "I keep the Libraries Hacked mailing list deliberately small: %{capacity} people, maximum. You'll get the handwritten Weeknotes and occasional Libraries Hacked news." %}
+{% assign desc_100 = conf_100.description | default: desc_default | replace: "%{capacity}", capacity %}
+{% assign submit_100 = conf_100.button_label | default: "Join the 100" %}
+{% assign note_100 = conf_100.privacy_note | default: "No tracking. No spam. Leave whenever you like. When someone leaves, their place becomes available." %}
+{% assign closed_100 = conf_100.closed_message | default: "The Libraries Hacked mailing list is currently full. When somebody leaves, a place automatically becomes available." %}
 <section id="the-100" class="the-100" aria-labelledby="the-100-heading">
-  <h2 id="the-100-heading">The 100</h2>
-  <p>
-    I keep the Libraries Hacked mailing list deliberately small: {{ capacity }} people, maximum.
-    You'll get the handwritten Weeknotes and occasional Libraries Hacked news.
-  </p>
+  <h2 id="the-100-heading">{{ title_100 }}</h2>
+  <p>{{ desc_100 }}</p>
 
   <p class="the-100-count">
     {% if ml.stale and active >= 98 %}
@@ -33,17 +37,12 @@
         autocomplete="email"
       />
       <input type="hidden" name="embed" value="1" />
-      <button type="submit" class="button the-100-submit">Join the 100</button>
+      <button type="submit" class="button the-100-submit">{{ submit_100 }}</button>
     </form>
-    <p class="the-100-note">
-      No tracking. No spam. Leave whenever you like. When someone leaves, their place becomes available.
-    </p>
+    <p class="the-100-note">{{ note_100 }}</p>
   {% else %}
     <div class="the-100-closed">
-      <p>
-        The Libraries Hacked mailing list is currently full.
-        When somebody leaves, a place automatically becomes available.
-      </p>
+      <p>{{ closed_100 }}</p>
     </div>
   {% endif %}
 

@@ -22,7 +22,16 @@ $quoteTextColour: #1e293b !default;
 $linkDarkColour: #0c4a6e !default;
 $white: #ffffff !default;
 
+// Borders & Dividers
+$borderLight: #f1f5f9 !default;
+$borderMedium: #e2e8f0 !default;
+$borderMuted: #cbd5e1 !default;
+$timelineNodeBorder: #94a3b8 !default;
+
 // Component Metrics
+$timelineSpineWidth: 2px !default;
+$timelineYearWidth: 75px !default;
+$timelineNodeSize: 8px !default;
 $radiusSmall: 4px !default;
 $transitionSpeed: 0.15s ease !default;
 
@@ -351,14 +360,29 @@ header nav a {
   }
 }
 
+// Link to projects page underneath featured cards
+.featured-projects-link {
+  margin: 0.5rem 0 2rem 0;
+  font-size: 0.95rem;
+
+  a {
+    font-weight: 600;
+    color: $accentColour;
+    text-decoration: none;
+
+    &:hover {
+      color: $hoverColour;
+      text-decoration: underline;
+    }
+  }
+}
+
 // Timeline Tables
-// Tables: Clean, Borderless with subtle alternating row background
 table {
   width: 100%;
-  border-collapse: separate;
-  border-spacing: 0;
-  margin: 1rem 0 1.75rem 0;
-  border: none !important;
+  border-collapse: collapse;
+  margin: 1.25rem 0 2.5rem 0;
+  border: none;
   font-size: 0.95rem;
   line-height: 1.5 !important;
 
@@ -369,50 +393,64 @@ table {
   th {
     padding: 10px 14px;
     font-size: 0.85rem;
-    font-weight: 700;
+    font-weight: 600;
     text-transform: none !important;
     letter-spacing: normal;
-    color: $headingColour;
-    border: none !important;
+    color: $captionColour;
+    border-bottom: $timelineSpineWidth solid $borderMedium;
     text-align: left;
     background: transparent;
 
     &:first-child {
-      width: 80px;
-      text-align: left;
-      padding-left: 14px;
-      border-radius: $radiusSmall 0 0 0;
+      width: $timelineYearWidth;
+      text-align: right;
+      padding-right: 20px;
+      border-right: $timelineSpineWidth solid $borderMedium;
     }
 
     &:nth-child(2) {
+      padding-left: 20px;
       width: 220px;
-      padding-left: 14px;
     }
 
     &:nth-child(3) {
       padding-left: 14px;
-      border-radius: 0 $radiusSmall 0 0;
     }
   }
 
   td {
-    padding: 12px 14px;
+    padding: 14px 14px;
     vertical-align: top;
-    border: none !important;
+    border-bottom: 1px solid $borderLight;
     color: $bodyColour;
 
     &:first-child {
-      width: 80px;
-      text-align: left;
+      width: $timelineYearWidth;
+      text-align: right;
+      padding-right: 20px;
       font-size: 0.9rem;
       font-weight: 600;
       color: $captionColour;
+      border-right: $timelineSpineWidth solid $borderMedium;
       white-space: nowrap;
-      border-radius: $radiusSmall 0 0 $radiusSmall;
+      position: relative;
+
+      &::after {
+        content: "";
+        position: absolute;
+        right: -($timelineNodeSize / 2 + 1px);
+        top: 20px;
+        width: $timelineNodeSize;
+        height: $timelineNodeSize;
+        border-radius: 50%;
+        background: $white;
+        border: 2px solid $timelineNodeBorder;
+        transition: border-color $transitionSpeed, background-color $transitionSpeed;
+      }
     }
 
     &:nth-child(2) {
-      padding-left: 14px;
+      padding-left: 20px;
       width: 220px;
 
       a {
@@ -432,20 +470,19 @@ table {
       padding-left: 14px;
       font-size: 0.92rem;
       line-height: 1.55;
-      border-radius: 0 $radiusSmall $radiusSmall 0;
     }
   }
 
   tbody tr {
     transition: background-color $transitionSpeed;
 
-    // Subtle background for alternating rows (no grey lines)
-    &:nth-child(even) {
-      background-color: #f8fafc;
-    }
-
     &:hover {
-      background-color: #f1f5f9;
+      background-color: $surfaceColour;
+
+      td:first-child::after {
+        border-color: $accentColour;
+        background-color: $accentColour;
+      }
     }
   }
 }

@@ -53,6 +53,26 @@ class TestWeeknotesSync(unittest.TestCase):
             self.assertIn("Body paragraph.", out)
             self.assertNotIn("\nSEND", out)
 
+    def test_remarkable_dotted_filename_format(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            src = Path(tmp) / "Weeknotes"
+            dest = Path(tmp) / "_weeknotes"
+            src.mkdir()
+            (src / "2026.11.29.My First Note.md").write_text("Just handwritten text.", encoding="utf-8")
+            (src / "2026.11.30.Dotted.Title.md").write_text("# Explicit H1 Title\n\nSome text.", encoding="utf-8")
+
+            res = sync_weeknotes.sync_weeknotes(src, dest)
+            self.assertEqual(sorted(res["updated"]), ["2026-11-29-my-first-note.md", "2026-11-30-explicit-h1-title.md"])
+            note1 = (dest / "2026-11-29-my-first-note.md").read_text(encoding="utf-8")
+            self.assertIn('date: 2026-11-29', note1)
+            self.assertIn('title: "My First Note"', note1)
+            self.assertIn('weeknote_id: "weeknote-2026-11-29"', note1)
+
+            note2 = (dest / "2026-11-30-explicit-h1-title.md").read_text(encoding="utf-8")
+            self.assertIn('date: 2026-11-30', note2)
+            self.assertIn('title: "Explicit H1 Title"', note2)
+            self.assertIn('weeknote_id: "weeknote-2026-11-30"', note2)
+
     def test_updates_and_deleted_source_never_deletes_published(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             src = Path(tmp) / "Weeknotes"
@@ -227,6 +247,25 @@ class TestEmailSending(unittest.TestCase):
                 res_retry = send_emails.process_sends(wn, posts, ledger, "key", production_enabled=True)
             mock_retry.assert_not_called()
             self.assertEqual(res_retry["skipped"], ["weeknote:weeknote-2026-11-29"])
+
+    def test_news_post_with_category_generates_correct_canonical_url(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            wn, posts, ledger = self._setup_dirs(tmp)
+            (posts / "2026-11-12-librarycommons.md").write_text(
+                "---\nlayout: post\ntitle: \"LibraryCommons\"\ndate: 2026-11-12\ncategories:\n  - News\nemail: true\n---\n\nSummary text.\n",
+                encoding="utf-8",
+            )
+            items = send_emails.collect_eligible_items(wn, posts)
+            self.assertEqual(len(items), 1)
+            self.assertEqual(
+                items[0]["canonical_url"],
+                "https://www.librarieshacked.org/news/2026/11/12/librarycommons/",
+            )
+
+    def test_format_uk_date_graceful_on_empty(self) -> None:
+        self.assertEqual(send_emails.format_uk_date(""), "")
+        self.assertEqual(send_emails.format_uk_date("invalid-date"), "invalid-date")
+        self.assertEqual(send_emails.format_uk_date("2026-11-29"), "29 November 2026")
 
 
 if __name__ == "__main__":
