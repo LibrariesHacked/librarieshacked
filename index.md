@@ -4,6 +4,13 @@ title: Libraries Hacked
 
 Libraries Hacked promotes open data, develops digital tools and prototypes, and showcases innovative uses of UK public library data.
 
+> &ldquo;Open data is data that anyone can access, use and share&rdquo;  
+> **Open Data Institute**: [What is open data and why should we care?](https://theodi.org/article/what-is-open-data-and-why-should-we-care/)
+
+Publishing openly licensed data ensures library services share data effectively, make data-informed decisions, and enable innovation that better serves the public and library staff.
+
+For more information on the project and how to get involved, see the [about page](/about/) or visit the [library data blog](https://blog.librarydata.uk).
+
 {% include announcement.html %}
 
 {% include the-100.html %}
@@ -13,10 +20,3 @@ Libraries Hacked promotes open data, develops digital tools and prototypes, and 
 {% include featured-cards.html %}
 
 [View all projects and timeline →](/projects/)
-
-> &ldquo;Open data is data that anyone can access, use and share&rdquo;  
-> **Open Data Institute**: [What is open data and why should we care?](https://theodi.org/article/what-is-open-data-and-why-should-we-care/)
-
-Publishing openly licensed data ensures library services share data effectively, make data-informed decisions, and enable innovation that better serves the public and library staff.
-
-For more information on the project and how to get involved, see the [about page](/about/) or visit the [library data blog](https://blog.librarydata.uk).
