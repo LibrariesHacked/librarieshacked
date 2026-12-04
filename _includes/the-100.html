@@ -13,13 +13,16 @@
   <h2 id="the-100-heading">{{ title_100 }}</h2>
   <p>{{ desc_100 }}</p>
 
-  <p class="the-100-count">
-    {% if ml.stale and active >= 98 %}
-      Mailing list status temporarily unavailable
-    {% else %}
-      <strong>{{ active }} / {{ capacity }}</strong> places taken
-    {% endif %}
-  </p>
+  {% assign threshold_80 = capacity | times: 80 | divided_by: 100 %}
+  {% if active > threshold_80 %}
+    <p class="the-100-count">
+      {% if ml.stale and active >= 98 %}
+        Mailing list status temporarily unavailable
+      {% else %}
+        <strong>{{ active }} / {{ capacity }}</strong> places taken
+      {% endif %}
+    </p>
+  {% endif %}
 
   {% if is_open %}
     <form
@@ -39,14 +42,10 @@
       <input type="hidden" name="embed" value="1" />
       <button type="submit" class="button the-100-submit">{{ submit_100 }}</button>
     </form>
-    <p class="the-100-note">{{ note_100 }}</p>
+    <p class="the-100-note">{{ note_100 }} Prefer RSS? Follow the <a href="{{ '/weeknotes/feed.xml' | relative_url }}">Weeknotes feed</a>.</p>
   {% else %}
     <div class="the-100-closed">
-      <p>{{ closed_100 }}</p>
+      <p>{{ closed_100 }} Prefer RSS? Follow the <a href="{{ '/weeknotes/feed.xml' | relative_url }}">Weeknotes feed</a> instead.</p>
     </div>
   {% endif %}
-
-  <p class="the-100-rss">
-    Prefer RSS? Follow the <a href="{{ '/weeknotes/feed.xml' | relative_url }}">Weeknotes feed</a>{% if is_open == false %} instead{% endif %}.
-  </p>
 </section>

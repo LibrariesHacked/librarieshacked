@@ -8,7 +8,7 @@ layout: null
   <link href="{{ '/weeknotes/feed.xml' | absolute_url }}" rel="self" type="application/atom+xml" />
   <link href="{{ '/weeknotes/' | absolute_url }}" rel="alternate" type="text/html" />
   <id>{{ '/weeknotes/' | absolute_url }}</id>
-  {% assign notes = site.weeknotes | sort: "date" | reverse %}
+  {% assign notes = site.weeknotes | where: "published", true | sort: "date" | reverse %}
   {% if notes.first %}
   <updated>{{ notes.first.date | date_to_xmlschema }}</updated>
   {% else %}

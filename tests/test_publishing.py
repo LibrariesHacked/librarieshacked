@@ -49,9 +49,71 @@ class TestWeeknotesSync(unittest.TestCase):
             sync_weeknotes.sync_weeknotes(src, dest)
             out = (dest / "2026-11-29-what-i-ve-been-thinking-about.md").read_text(encoding="utf-8")
             self.assertIn("send_email: true", out)
+            self.assertIn("published: false", out)
             self.assertIn('title: "What I\'ve been thinking about"', out)
             self.assertIn("Body paragraph.", out)
             self.assertNotIn("\nSEND", out)
+
+    def test_send_mixed_case_detection_and_removal(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            src = Path(tmp) / "Weeknotes"
+            dest = Path(tmp) / "_weeknotes"
+            src.mkdir()
+            (src / "2026-11-29.md").write_text(
+                "# Send Note\n\nSome text here.\n\nSend\n",
+                encoding="utf-8",
+            )
+
+            sync_weeknotes.sync_weeknotes(src, dest)
+            out = (dest / "2026-11-29-send-note.md").read_text(encoding="utf-8")
+            self.assertIn("send_email: true", out)
+            self.assertIn("published: false", out)
+            self.assertNotIn("Send", out.split("---")[-1])
+
+    def test_published_detection_and_removal(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            src = Path(tmp) / "Weeknotes"
+            dest = Path(tmp) / "_weeknotes"
+            src.mkdir()
+            (src / "2026-11-29.md").write_text(
+                "# Published Note\n\nPublic thoughts on libraries.\n\nPublished\n\n",
+                encoding="utf-8",
+            )
+
+            sync_weeknotes.sync_weeknotes(src, dest)
+            out = (dest / "2026-11-29-published-note.md").read_text(encoding="utf-8")
+            self.assertIn("published: true", out)
+            self.assertIn("send_email: false", out)
+            self.assertIn("Public thoughts on libraries.", out)
+            self.assertNotIn("Published", out.split("---")[-1])
+
+    def test_both_published_and_send_directives_supported_either_order(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            src = Path(tmp) / "Weeknotes"
+            dest = Path(tmp) / "_weeknotes"
+            src.mkdir()
+            # Order 1: Published then Send
+            (src / "2026-11-28.md").write_text(
+                "# Order One\n\nFirst body.\n\nPublished\n\nSend\n",
+                encoding="utf-8",
+            )
+            # Order 2: Send then Published
+            (src / "2026-11-29.md").write_text(
+                "# Order Two\n\nSecond body.\n\nSEND\n\nPublished\n",
+                encoding="utf-8",
+            )
+
+            sync_weeknotes.sync_weeknotes(src, dest)
+
+            out1 = (dest / "2026-11-28-order-one.md").read_text(encoding="utf-8")
+            self.assertIn("published: true", out1)
+            self.assertIn("send_email: true", out1)
+            self.assertEqual(out1.split("---")[-1].strip(), "First body.")
+
+            out2 = (dest / "2026-11-29-order-two.md").read_text(encoding="utf-8")
+            self.assertIn("published: true", out2)
+            self.assertIn("send_email: true", out2)
+            self.assertEqual(out2.split("---")[-1].strip(), "Second body.")
 
     def test_remarkable_dotted_filename_format(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

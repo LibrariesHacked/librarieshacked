@@ -2,7 +2,7 @@
 
 ## Architecture
 
-- **Weeknotes**: Handwriting -> `writings-sync` -> `DaveBathnes/my-writings` (`Markdown/reMarkable/2. Libraries/Weeknotes/`) -> GitHub Action -> `LibrariesHacked/librarieshacked` (`_weeknotes/`) -> `/weeknotes/`, `/weeknotes/feed.xml`, and Buttondown (`The 100`) when `SEND` is the final line.
+- **Weeknotes**: Handwriting -> `writings-sync` -> `DaveBathnes/my-writings` (`Markdown/reMarkable/2. Libraries/Weeknotes/`) -> GitHub Action -> `LibrariesHacked/librarieshacked` (`_weeknotes/`) -> `/weeknotes/` and `/weeknotes/feed.xml` when `Published` is at the end, and Buttondown (`The 100`) when `Send` or `SEND` is at the end.
 - **News**: `_posts/*.md` in `LibrariesHacked/librarieshacked` -> website + `/feed.xml`, and Buttondown (`The 100`) when `email: true` is in front matter.
 - **The 100 Capacity**: Hourly GitHub Action checks Buttondown `GET /v1/subscribers?type=regular` count only, updates `_data/mailing_list.json` if changed, and opens/closes the homepage form automatically.
 

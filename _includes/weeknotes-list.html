@@ -1,4 +1,4 @@
-{% assign notes = site.weeknotes | sort: "date" | reverse %}
+{% assign notes = site.weeknotes | where: "published", true | sort: "date" | reverse %}
 {% if notes.size > 0 %}
 <ul class="weeknotes-list">
   {% for note in notes %}

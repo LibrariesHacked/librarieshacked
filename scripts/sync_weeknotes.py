@@ -92,19 +92,43 @@ def sanitize_markdown(body: str) -> str:
     return cleaned.strip()
 
 
-def extract_send_directive(body: str) -> tuple[str, bool]:
-    """Detect and strip a standalone final 'SEND' line."""
+def extract_directives(body: str) -> tuple[str, bool, bool]:
+    """Detect and strip standalone final 'Published' and 'SEND'/'Send' directive lines.
+
+    Directives are evaluated from the end of the post (after trailing blank lines).
+    Supports either directive or both directives in any order at the end of the post.
+
+    Returns (cleaned_body, is_published, send_requested).
+    """
     lines = body.replace("\r\n", "\n").replace("\r", "\n").splitlines()
+    is_published = False
+    send_requested = False
+
+    while True:
+        while lines and not lines[-1].strip():
+            lines.pop()
+        if not lines:
+            break
+        last_line = lines[-1].strip()
+        if last_line in ("SEND", "Send") or last_line.lower() == "send":
+            send_requested = True
+            lines.pop()
+        elif last_line in ("Published", "published", "PUBLISHED"):
+            is_published = True
+            lines.pop()
+        else:
+            break
+
     while lines and not lines[-1].strip():
         lines.pop()
 
-    if lines and lines[-1].strip() == "SEND":
-        lines.pop()
-        while lines and not lines[-1].strip():
-            lines.pop()
-        return "\n".join(lines).strip(), True
+    return "\n".join(lines).strip(), is_published, send_requested
 
-    return "\n".join(lines).strip(), False
+
+def extract_send_directive(body: str) -> tuple[str, bool]:
+    """Detect and strip a standalone final 'SEND' / 'Send' line."""
+    cleaned, _, send_req = extract_directives(body)
+    return cleaned, send_req
 
 
 def slugify(text: str) -> str:
@@ -235,13 +259,13 @@ def sync_weeknotes(source_dir: Path, dest_dir: Path) -> dict[str, list[str]]:
             existing_by_id[wid] = existing
 
     seen_dates: dict[str, int] = {}
-    prepared: list[tuple[Path, str, str, str, str, bool]] = []
+    prepared: list[tuple[Path, str, str, str, str, bool, bool]] = []
 
     for src in candidates:
         raw_text = src.read_text(encoding="utf-8")
         src_meta, raw_body = parse_front_matter(raw_text)
-        body_no_send, send_requested = extract_send_directive(raw_body)
-        safe_body = sanitize_markdown(body_no_send)
+        body_no_directives, is_published, send_requested = extract_directives(raw_body)
+        safe_body = sanitize_markdown(body_no_directives)
         if not safe_body:
             continue
 
@@ -250,13 +274,13 @@ def sync_weeknotes(source_dir: Path, dest_dir: Path) -> dict[str, list[str]]:
             src, src_meta, safe_body, git_date=git_date
         )
         seen_dates[date_str] = seen_dates.get(date_str, 0) + 1
-        prepared.append((src, date_str, title, slug, final_body, send_requested))
+        prepared.append((src, date_str, title, slug, final_body, is_published, send_requested))
 
     updated: list[str] = []
     unchanged: list[str] = []
     ambiguous: list[str] = []
 
-    for src, date_str, title, slug, final_body, send_requested in prepared:
+    for src, date_str, title, slug, final_body, is_published, send_requested in prepared:
         # Stable ID: date-based when unique on that date (handles renames cleanly!)
         if seen_dates[date_str] == 1:
             weeknote_id = f"weeknote-{date_str}"
@@ -279,6 +303,7 @@ def sync_weeknotes(source_dir: Path, dest_dir: Path) -> dict[str, list[str]]:
             f"title: {format_yaml_string(title)}\n"
             f"date: {date_str}\n"
             f"weeknote_id: {format_yaml_string(weeknote_id)}\n"
+            f"published: {'true' if is_published else 'false'}\n"
             f"send_email: {'true' if send_requested else 'false'}\n"
             f"content_sha256: {format_yaml_string(content_hash)}\n"
             "---\n\n"
