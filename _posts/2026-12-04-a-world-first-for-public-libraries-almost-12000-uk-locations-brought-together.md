@@ -7,15 +7,15 @@ categories:
 image: "/assets/images/librarycommons-locations-directory.png"
 ---
 
-*LibraryCommons unites fixed libraries and mobile library stops, creating an unprecedented national resource for understanding public library provision.*
+*LibraryCommons unites static libraries and mobile library stops, creating an unprecedented national resource for understanding public library provision.*
 
 <!-- more -->
 
-{% include figure.html image="/assets/images/librarycommons-locations-directory.png" caption="LibraryCommons directory bringing together almost 12,000 fixed public libraries and mobile library stops across the UK with map and list search." %}
+{% include figure.html image="/assets/images/librarycommons-locations-directory.png" caption="LibraryCommons directory bringing together almost 12,000 static public libraries and mobile library stops across the UK with map and list search." %}
 
-For the first time, fixed public libraries and mobile library stops across the UK have been brought together in a single national directory, covering almost 12,000 locations.
+For the first time, static public libraries and mobile library stops across the UK have been brought together in a single national directory, covering almost 12,000 locations.
 
-Libraries Hacked is pleased to announce a major development in [LibraryCommons](https://www.librarycommons.org.uk/libraries/), bringing mobile library stops alongside fixed libraries in one place.
+Libraries Hacked is pleased to announce a major development in [LibraryCommons](https://www.librarycommons.org.uk/libraries/), bringing mobile library stops alongside static libraries in one place.
 
 We believe this is a world first, with no equivalent national dataset bringing together both types of library provision.
 
