@@ -29,6 +29,12 @@ EVENT_HANDLER_UNQUOTED_RE = re.compile(r"\bon[a-z]+\s*=[^\s>]+", re.IGNORECASE)
 DANGEROUS_URI_RE = re.compile(r"(?:javascript|vbscript|data\s*:\s*text/html)\s*:", re.IGNORECASE)
 MARKDOWN_IMAGE_RE = re.compile(r"!\[[^\]]*\]\([^)]*\)")
 
+# Scrybble automatic notice callouts (e.g., "> [!WARNING] **Do not modify** this file...")
+SCRYBBLE_NOTICE_RE = re.compile(
+    r"^\s*>\s*(?:\[![A-Z]+\]\s*)?(?:\*\*Do not modify\*\*|[^\n]*Scrybble)[^\n]*\n(?:>[^\n]*\n)*\s*(?:---\s*(?:\n|$))?",
+    re.IGNORECASE | re.MULTILINE,
+)
+
 
 def parse_front_matter(text: str) -> tuple[dict[str, str], str]:
     """Safely parse simple YAML front matter without executing arbitrary YAML tags."""
@@ -78,6 +84,8 @@ def parse_front_matter(text: str) -> tuple[dict[str, str], str]:
 def sanitize_markdown(body: str) -> str:
     """Sanitize untrusted Markdown for Jekyll and email output."""
     cleaned = body.replace("\r\n", "\n").replace("\r", "\n")
+    # Remove Scrybble automatic notice callouts
+    cleaned = SCRYBBLE_NOTICE_RE.sub("", cleaned)
     # Remove dangerous HTML blocks and tags
     cleaned = SCRIPT_STYLE_RE.sub("", cleaned)
     cleaned = DANGEROUS_SINGLE_TAG_RE.sub("", cleaned)
@@ -136,6 +144,20 @@ def slugify(text: str) -> str:
     return slug or "weeknote"
 
 
+def clean_title_candidate(text: str) -> str:
+    """Strip leading date prefix and normalize dots to spaces if applicable."""
+    cleaned = text.strip()
+    m = DATE_PREFIX_RE.match(cleaned)
+    if m:
+        rem = (m.group(4) or "").strip()
+        if rem and "." in rem and " " not in rem:
+            rem = rem.replace(".", " ")
+        return rem
+    if cleaned and "." in cleaned and " " not in cleaned:
+        cleaned = cleaned.replace(".", " ")
+    return cleaned
+
+
 def get_git_first_commit_date(source_dir: Path, file_path: Path) -> str | None:
     """Return YYYY-MM-DD of the first commit that added file_path, if available."""
     try:
@@ -177,9 +199,7 @@ def derive_metadata(
 
     if m:
         date_str = f"{m.group(1)}-{m.group(2)}-{m.group(3)}"
-        remainder = (m.group(4) or "").strip()
-        if remainder and "." in remainder and " " not in remainder:
-            remainder = remainder.replace(".", " ")
+        remainder = clean_title_candidate(stem)
     else:
         fm_date = source_meta.get("date", "").strip()
         if re.fullmatch(r"\d{4}[-.]\d{2}[-.]\d{2}", fm_date):
@@ -188,7 +208,7 @@ def derive_metadata(
             date_str = git_date
         else:
             date_str = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-        remainder = stem
+        remainder = clean_title_candidate(stem)
 
     lines = body.splitlines()
     title = ""
@@ -201,17 +221,17 @@ def derive_metadata(
         hm = HEADING_RE.match(line)
         if hm:
             candidate = hm.group(1).strip()
-            # Avoid using H1 if it's purely identical to a raw date filename unless nothing else exists
-            if candidate:
-                title = candidate
+            candidate_cleaned = clean_title_candidate(candidate)
+            if candidate_cleaned:
+                title = candidate_cleaned
                 del body_lines[idx]
                 while idx < len(body_lines) and not body_lines[idx].strip():
                     del body_lines[idx]
         break
 
     if not title:
-        fm_title = source_meta.get("title", "").strip()
-        if fm_title and fm_title != date_str:
+        fm_title = clean_title_candidate(source_meta.get("title", "").strip())
+        if fm_title and fm_title != date_str and fm_title != date_str.replace("-", "."):
             title = fm_title
         elif remainder:
             title = remainder
@@ -273,6 +293,17 @@ def sync_weeknotes(source_dir: Path, dest_dir: Path) -> dict[str, list[str]]:
         date_str, title, slug, final_body = derive_metadata(
             src, src_meta, safe_body, git_date=git_date
         )
+
+        # Do not copy notes across unless they are marked Published
+        if not is_published:
+            # If an unpublished draft was previously in dest_dir, remove it
+            for candidate_id in (f"weeknote-{date_str}", f"weeknote-{slug}"):
+                if candidate_id in existing_by_id:
+                    old_path = existing_by_id.pop(candidate_id)
+                    if old_path.exists():
+                        old_path.unlink()
+            continue
+
         seen_dates[date_str] = seen_dates.get(date_str, 0) + 1
         prepared.append((src, date_str, title, slug, final_body, is_published, send_requested))
 
@@ -303,7 +334,7 @@ def sync_weeknotes(source_dir: Path, dest_dir: Path) -> dict[str, list[str]]:
             f"title: {format_yaml_string(title)}\n"
             f"date: {date_str}\n"
             f"weeknote_id: {format_yaml_string(weeknote_id)}\n"
-            f"published: {'true' if is_published else 'false'}\n"
+            f"published: true\n"
             f"send_email: {'true' if send_requested else 'false'}\n"
             f"content_sha256: {format_yaml_string(content_hash)}\n"
             "---\n\n"

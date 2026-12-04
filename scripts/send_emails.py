@@ -106,6 +106,8 @@ def collect_eligible_items(weeknotes_dir: Path, posts_dir: Path) -> list[dict]:
     if weeknotes_dir.exists():
         for path in sorted(weeknotes_dir.glob("*.md")):
             meta, body = parse_front_matter(path.read_text(encoding="utf-8"))
+            if meta.get("published", "true").lower() == "false":
+                continue
             if meta.get("send_email", "").lower() != "true":
                 continue
             wid = meta.get("weeknote_id") or path.stem

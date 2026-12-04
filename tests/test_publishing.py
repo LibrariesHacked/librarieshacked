@@ -25,15 +25,25 @@ class TestWeeknotesSync(unittest.TestCase):
             dest = Path(tmp) / "_weeknotes"
             src.mkdir()
             (src / "subdir").mkdir()
-            (src / "subdir" / "2026-11-01-secret.md").write_text("# Secret\nHi", encoding="utf-8")
-            (src / ".hidden.md").write_text("# Hidden\nHi", encoding="utf-8")
-            (src / "notes.txt").write_text("Not markdown", encoding="utf-8")
-            (src / "2026-11-29.md").write_text("# Valid Note\n\nHello world.", encoding="utf-8")
+            (src / "subdir" / "2026-11-01-secret.md").write_text("# Secret\nHi\n\nPublished", encoding="utf-8")
+            (src / ".hidden.md").write_text("# Hidden\nHi\n\nPublished", encoding="utf-8")
+            (src / "notes.txt").write_text("Not markdown\n\nPublished", encoding="utf-8")
+            (src / "2026-11-29.md").write_text("# Valid Note\n\nHello world.\n\nPublished", encoding="utf-8")
 
             res = sync_weeknotes.sync_weeknotes(src, dest)
             self.assertEqual(res["updated"], ["2026-11-29-valid-note.md"])
             files = [p.name for p in dest.glob("*.md")]
             self.assertEqual(files, ["2026-11-29-valid-note.md"])
+
+    def test_unpublished_draft_not_copied(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            src = Path(tmp) / "Weeknotes"
+            dest = Path(tmp) / "_weeknotes"
+            src.mkdir()
+            (src / "2026-12-01.md").write_text("# Draft Note\n\nStill working on this.\n", encoding="utf-8")
+            res = sync_weeknotes.sync_weeknotes(src, dest)
+            self.assertEqual(res["updated"], [])
+            self.assertEqual(list(dest.glob("*.md")), [])
 
     def test_send_detection_and_removal(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -42,14 +52,14 @@ class TestWeeknotesSync(unittest.TestCase):
             src.mkdir()
             (src / "2026-11-29.md").write_text(
                 "---\ntitle: \"Draft\"\nsource: reMarkable\n---\n\n"
-                "# What I've been thinking about\n\nBody paragraph.\n\nSEND\n\n",
+                "# What I've been thinking about\n\nBody paragraph.\n\nPublished\n\nSEND\n\n",
                 encoding="utf-8",
             )
 
             sync_weeknotes.sync_weeknotes(src, dest)
             out = (dest / "2026-11-29-what-i-ve-been-thinking-about.md").read_text(encoding="utf-8")
             self.assertIn("send_email: true", out)
-            self.assertIn("published: false", out)
+            self.assertIn("published: true", out)
             self.assertIn('title: "What I\'ve been thinking about"', out)
             self.assertIn("Body paragraph.", out)
             self.assertNotIn("\nSEND", out)
@@ -60,14 +70,14 @@ class TestWeeknotesSync(unittest.TestCase):
             dest = Path(tmp) / "_weeknotes"
             src.mkdir()
             (src / "2026-11-29.md").write_text(
-                "# Send Note\n\nSome text here.\n\nSend\n",
+                "# Send Note\n\nSome text here.\n\nPublished\n\nSend\n",
                 encoding="utf-8",
             )
 
             sync_weeknotes.sync_weeknotes(src, dest)
             out = (dest / "2026-11-29-send-note.md").read_text(encoding="utf-8")
             self.assertIn("send_email: true", out)
-            self.assertIn("published: false", out)
+            self.assertIn("published: true", out)
             self.assertNotIn("Send", out.split("---")[-1])
 
     def test_published_detection_and_removal(self) -> None:
@@ -120,8 +130,8 @@ class TestWeeknotesSync(unittest.TestCase):
             src = Path(tmp) / "Weeknotes"
             dest = Path(tmp) / "_weeknotes"
             src.mkdir()
-            (src / "2026.11.29.My First Note.md").write_text("Just handwritten text.", encoding="utf-8")
-            (src / "2026.11.30.Dotted.Title.md").write_text("# Explicit H1 Title\n\nSome text.", encoding="utf-8")
+            (src / "2026.11.29.My First Note.md").write_text("Just handwritten text.\n\nPublished", encoding="utf-8")
+            (src / "2026.11.30.Dotted.Title.md").write_text("# Explicit H1 Title\n\nSome text.\n\nPublished", encoding="utf-8")
 
             res = sync_weeknotes.sync_weeknotes(src, dest)
             self.assertEqual(sorted(res["updated"]), ["2026-11-29-my-first-note.md", "2026-11-30-explicit-h1-title.md"])
@@ -135,17 +145,57 @@ class TestWeeknotesSync(unittest.TestCase):
             self.assertIn('title: "Explicit H1 Title"', note2)
             self.assertIn('weeknote_id: "weeknote-2026-11-30"', note2)
 
+    def test_scrybble_warning_removed_and_title_date_cleaned(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            src = Path(tmp) / "Weeknotes"
+            dest = Path(tmp) / "_weeknotes"
+            src.mkdir()
+            (src / "2026.12.01.Introduction.md").write_text(
+                "---\ntitle: 2026.12.01.Introduction\nsource: reMarkable\n---\n\n"
+                "> [!WARNING] **Do not modify** this file\n"
+                "> This file is automatically generated by Scrybble and will be overwritten whenever this file in synchronized.\n"
+                "> Treat it as a reference.\n\n"
+                "---\n\n"
+                "This is my first weeknote in a series.\n\n"
+                "Published\n",
+                encoding="utf-8",
+            )
+            sync_weeknotes.sync_weeknotes(src, dest)
+            out = (dest / "2026-12-01-introduction.md").read_text(encoding="utf-8")
+            self.assertIn('title: "Introduction"', out)
+            self.assertIn('date: 2026-12-01', out)
+            self.assertIn("published: true", out)
+            self.assertIn("This is my first weeknote in a series.", out)
+            self.assertNotIn("Do not modify", out)
+            self.assertNotIn("Scrybble", out)
+            self.assertNotIn("[!WARNING]", out)
+
+    def test_unpublishing_removes_from_dest(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            src = Path(tmp) / "Weeknotes"
+            dest = Path(tmp) / "_weeknotes"
+            src.mkdir()
+            note = src / "2026-12-01.md"
+            note.write_text("# My Note\n\nBody.\n\nPublished", encoding="utf-8")
+            sync_weeknotes.sync_weeknotes(src, dest)
+            self.assertTrue((dest / "2026-12-01-my-note.md").exists())
+
+            # Now remove Published directive
+            note.write_text("# My Note\n\nDraft again.\n", encoding="utf-8")
+            sync_weeknotes.sync_weeknotes(src, dest)
+            self.assertFalse((dest / "2026-12-01-my-note.md").exists())
+
     def test_updates_and_deleted_source_never_deletes_published(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             src = Path(tmp) / "Weeknotes"
             dest = Path(tmp) / "_weeknotes"
             src.mkdir()
             note = src / "2026-11-22.md"
-            note.write_text("# Libraries and maps\n\nFirst version.", encoding="utf-8")
+            note.write_text("# Libraries and maps\n\nFirst version.\n\nPublished", encoding="utf-8")
             sync_weeknotes.sync_weeknotes(src, dest)
 
             # Update
-            note.write_text("# Libraries and maps\n\nCorrected version.", encoding="utf-8")
+            note.write_text("# Libraries and maps\n\nCorrected version.\n\nPublished", encoding="utf-8")
             sync_weeknotes.sync_weeknotes(src, dest)
             out = (dest / "2026-11-22-libraries-and-maps.md").read_text(encoding="utf-8")
             self.assertIn("Corrected version.", out)
@@ -166,7 +216,8 @@ class TestWeeknotesSync(unittest.TestCase):
                 "<iframe src='https://evil.test'></iframe>"
                 "<a href='javascript:alert(2)' onclick='evil()'>Click</a>\n\n"
                 "![tracker](https://evil.test/pixel.png)\n\n"
-                "Liquid: {{ site.github.private }} {% include bad.html %}",
+                "Liquid: {{ site.github.private }} {% include bad.html %}\n\n"
+                "Published\n",
                 encoding="utf-8",
             )
             sync_weeknotes.sync_weeknotes(src, dest)
@@ -244,6 +295,11 @@ class TestEmailSending(unittest.TestCase):
             wn, posts, ledger = self._setup_dirs(tmp)
             (wn / "2026-11-29-test.md").write_text(
                 "---\nlayout: weeknote\ntitle: \"Test\"\ndate: 2026-11-29\nweeknote_id: \"weeknote-2026-11-29\"\nsend_email: true\n---\n\nHello.\n",
+                encoding="utf-8",
+            )
+            # Unpublished note with send_email: true should be skipped
+            (wn / "2026-11-30-unpublished.md").write_text(
+                "---\nlayout: weeknote\ntitle: \"Unpublished\"\ndate: 2026-11-30\nweeknote_id: \"weeknote-2026-11-30\"\npublished: false\nsend_email: true\n---\n\nSkip me.\n",
                 encoding="utf-8",
             )
             with patch.object(send_emails, "send_email") as mock_send:
